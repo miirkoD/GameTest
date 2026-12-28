@@ -1,0 +1,35 @@
+# Unity pravi sam
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+
+# Slike iz alata "Slikaj likove"
+/Slike/
+
+# Editori koda
+.vs/
+.vscode/
+.idea/
+*.csproj
+*.sln
+*.slnx
+*.suo
+*.user
+*.pdb
+*.pdb.meta
+
+# Blender rezerve
+*.blend1
+
+# Build i sistem
+*.apk
+*.aab
+*.unitypackage
+.DS_Store
+Thumbs.db

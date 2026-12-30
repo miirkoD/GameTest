@@ -1,0 +1,84 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Teren
+  m_Shader: {fileID: 4800000, guid: 5641f87760d20ae4ea27e16c8a564506, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _Kontrola0:
+        m_Texture: {fileID: 1773357402850966495, guid: ad63911fc7ee7914db752abb9933699e, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Kontrola1:
+        m_Texture: {fileID: 1941550308259848547, guid: ad63911fc7ee7914db752abb9933699e, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _S0:
+        m_Texture: {fileID: 2800000, guid: b931d632fbb215049a2c1ff5efa1fc3f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _S1:
+        m_Texture: {fileID: 2800000, guid: 86cf3a19cf1aab24d971f42f34c69cd6, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _S2:
+        m_Texture: {fileID: 2800000, guid: 04dcbf1ad595b95478c6a3f08311dd8c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _S3:
+        m_Texture: {fileID: 2800000, guid: 9663efe90f650234184e9da0668d7068, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _S4:
+        m_Texture: {fileID: 2800000, guid: 59c04f3fbd65651478a4a4550bea15c4, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _S5:
+        m_Texture: {fileID: 2800000, guid: 81380ba5a6d32ba408ac00c6466e8573, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _S6:
+        m_Texture: {fileID: 2800000, guid: 64edab9713aaef547a14b82815b3c659, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _S7:
+        m_Texture: {fileID: 2800000, guid: 1222193a9196abe4583688f7980ea646, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Sum:
+        m_Texture: {fileID: 2800000, guid: 5c39b44fec10414499a80477ec9cf892, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _TerrainHolesTexture:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats: []
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _VelicinaMape: {r: 6405, g: 5831, b: 0, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

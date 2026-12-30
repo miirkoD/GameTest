@@ -14,11 +14,12 @@ namespace SlimeIgra
         float umire, osamucen, bljesak, zamahuje, pauza, vreme, rodjen, ugao;
         bool svetli;
         float zavrsava;
-        Vector3 odbacen, lutanje;
+        Vector3 odbacen, lutanje, kapaMesto;
 
         void Start()
         {
             k = new Kostur(transform);
+            if (k["kapa"] != null) kapaMesto = k["kapa"].localPosition;
             vreme = Random.value * 9f;
             ugao = Random.value * 360f;
             lutanje = transform.position;
@@ -62,7 +63,15 @@ namespace SlimeIgra
                 k.Bljesni(null);
                 k.Pusti("Death01", 0.08f, 1.8f);
                 var t = k["body"];
-                if (t != null) t.localRotation = Kostur.Ugao(-(1f - umire / 0.45f) * 1.4f, 0f, 0f);
+                if (k["kapa"] != null) // med se razlije, pečurka padne
+                {
+                    float q = 1f - Mathf.Clamp01(umire / 0.45f);
+                    k["blob"].localScale = new Vector3(1f + q * 0.7f, 1f - q * 0.85f, 1f + q * 0.7f);
+                    k["kapa"].localPosition = kapaMesto + Vector3.down * (kapaMesto.y * 0.85f * q);
+                    k.Rot("kapa", q * 1.2f);
+                    k["ruka0"].localScale = k["ruka1"].localScale = Vector3.one * (1f - q);
+                }
+                else if (t != null) t.localRotation = Kostur.Ugao(-(1f - umire / 0.45f) * 1.4f, 0f, 0f);
                 if (umire <= 0f) igra.Ukloni(this);
                 return;
             }
@@ -129,7 +138,7 @@ namespace SlimeIgra
             if (k.ImaAnimacije)
             {
                 if (osamucen > 0f) k.Pusti("Hit_Chest", 0.05f, 1.4f);
-                else if (zamahuje > 0f) { k.Pusti("Sword_Attack", 0.08f, 1.1f, 0.1f * 1.53f); zavrsava = 0.45f; }
+                else if (zamahuje > 0f) { k.Pusti("Sword_Attack", 0.08f, 0.95f, 0.02f); zavrsava = 0.45f; }
                 else if (zavrsava > 0f) zavrsava -= Time.deltaTime; // zamah se vidi do kraja
                 else if (v > 2f) k.Pusti("Jog_Fwd_Loop", 0.15f, v / (3.4f * velicina));
                 else if (v > 0f) k.Pusti("Walk_Loop", 0.2f);
@@ -137,7 +146,23 @@ namespace SlimeIgra
                 return;
             }
             var b = k["body"];
-            if (k["blob"] != null) // sluz skače
+            if (k["kapa"] != null) // sluz sa pečurkom: skakuće, gnječi se, kapa i ručice kasne
+            {
+                float faza = v > 0f ? f * 0.55f : vreme * 2.4f, sk = v > 0f ? Mathf.Abs(Mathf.Sin(faza)) : 0f, brz = v > 0f ? Mathf.Cos(faza) * Mathf.Sign(Mathf.Sin(faza)) : 0f;
+                float dah = v > 0f ? 0f : Mathf.Sin(faza) * 0.03f, dole = v > 0f ? Mathf.Clamp01(1f - sk * 3.5f) : 0f;
+                float ist = 1f + dah + Mathf.Abs(brz) * 0.10f * sk - dole * 0.20f, nap = w > 0f ? Mathf.Sin(w * Mathf.PI) : 0f;
+                float zamah = w > 0f ? (w < 0.5f ? -w * 0.5f : (w - 0.5f) * 1.6f) : 0f;
+                ist -= w > 0f && w < 0.5f ? w * 0.5f : 0f;
+                float sir = 1f / Mathf.Sqrt(Mathf.Max(0.3f, ist));
+                b.localPosition = new Vector3(0f, sk * 0.34f + (w > 0.5f ? Mathf.Sin((w - 0.5f) * 2f * Mathf.PI) * 0.25f : 0f), zamah * 0.7f);
+                b.localScale = new Vector3(sir, ist, sir);
+                b.localRotation = Kostur.Ugao((v > 0f ? brz * -0.14f : 0f) + zamah * 0.35f, 0f, v > 0f ? 0f : Mathf.Sin(vreme * 1.3f) * 0.03f);
+                k.Rot("kapa", -0.13f + (v > 0f ? brz * 0.22f : Mathf.Sin(faza - 0.9f) * 0.05f) - nap * 0.2f, 0f, Mathf.Sin(vreme * (v > 0f ? 6f : 1.3f) - 0.8f) * 0.07f);
+                float ruke = v > 0f ? sk * 0.9f : 0.06f * Mathf.Sin(faza) + nap * 1.1f;
+                k.Rot("ruka0", 0f, 0f, 0.32f + ruke);
+                k.Rot("ruka1", 0f, 0f, -0.32f - ruke);
+            }
+            else if (k["blob"] != null) // stari sluz
             {
                 float h = v > 0f ? Mathf.Abs(Mathf.Sin(f * 0.55f)) : 0.1f + 0.05f * Mathf.Sin(vreme * 3f), l = w > 0f ? 1f + Mathf.Sin(w * Mathf.PI) * 0.35f : 1f;
                 b.localPosition = new Vector3(0f, (v > 0f ? h * 0.55f : 0f) + (w > 0.6f ? (w - 0.6f) * 1.2f : 0f), 0f);

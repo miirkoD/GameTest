@@ -18,6 +18,7 @@ namespace SlimeIgra
         public Kostur(Transform koren)
         {
             animator = koren.GetComponentInChildren<Animator>();
+            if (animator != null && animator.runtimeAnimatorController == null) animator = null;
             foreach (var t in koren.GetComponentsInChildren<Transform>(true)) delovi[t.name] = t;
             foreach (var r in koren.GetComponentsInChildren<Renderer>(true))
             {
@@ -38,7 +39,7 @@ namespace SlimeIgra
             if (stanje == ime && !iznova) return;
             stanje = ime;
             if (prelaz <= 0f) animator.Play(ime, 0, od);
-            else animator.CrossFadeInFixedTime(ime, prelaz, 0, 0f, od);
+            else animator.CrossFadeInFixedTime(ime, prelaz, 0, od); // od = sekunde od početka animacije
         }
 
         public void Rot(string ime, float x, float y = 0f, float z = 0f)

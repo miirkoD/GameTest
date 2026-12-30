@@ -227,11 +227,11 @@ namespace SlimeIgra
         {
             if (k.ImaAnimacije)
             {
-                if (vrtlog > 0f) k.Pusti("Sword_Attack", 0f, 0f, 0.42f);
+                if (vrtlog > 0f) k.Pusti("Sword_Attack", 0f, 0f, 0.55f);
                 else if (napad >= 0f)
                 {
-                    // Od zamaha do kraja udarca: deo animacije od 20% do 75%.
-                    k.Pusti("Sword_Attack", 0.07f, 0.55f * 1.53f / trajanjeUdarca, 0.2f * 1.53f, noviNapad);
+                    // Od 0.21 s (mač ide gore) do 0.76 s (mač je dole). Sečivo prolazi kad i Pogodi.
+                    k.Pusti("Sword_Attack", 0.05f, 0.55f / trajanjeUdarca, 0.21f, noviNapad);
                     noviNapad = false;
                 }
                 else if (pliva) k.Pusti(brzina > 0.4f ? "Swim_Fwd_Loop" : "Swim_Idle_Loop", 0.25f);
@@ -242,6 +242,7 @@ namespace SlimeIgra
                 else k.Pusti("Idle_Loop", 0.2f);
                 return;
             }
+            if (k["body"] == null) return;
             korak += dt * (3.2f + brzina * 1.25f);
             float a = Mathf.Min(1f, brzina / 5f) * (trci ? 0.95f : 0.65f), s = Mathf.Sin(korak), c = Mathf.Cos(korak);
             bool skace = uVazduhu > 0.2f && !pliva;

@@ -57,11 +57,83 @@ namespace SlimeIgra
             EditorUtility.SetDirty(igra.igrac);
 
             var kg = Uvezi("Goblin");
-            Zameni(igra, 0, "Goblin", kg, "GoblinKoza");
+            if (File.Exists(Ulaz + "GoblinUki.fbx")) UkiGoblin(igra);
+            else Zameni(igra, 0, "Goblin", kg, "GoblinKoza");
+            if (File.Exists(Ulaz + "SluzB.fbx")) UkiSluz(igra);
             Zameni(igra, 3, "Demon", kg, "DemonKoza");
             Zameni(igra, 4, "Trol", kg, "TrolKoza");
             EditorUtility.SetDirty(igra);
             return true;
+        }
+
+        // Uki stil: goblin i sluz B po crtežima iz Figme.
+        static void UkiGoblin(Igra igra)
+        {
+            var stari = igra.vrste[0].GetComponent<Neprijatelj>();
+            igra.vrste[0] = Prefab("GoblinUki", "GoblinUki", Uvezi("GoblinUki"), ime =>
+            {
+                int t = ime.IndexOf('.');
+                if (t > 0) ime = ime.Substring(0, t);
+                switch (ime)
+                {
+                    case "UkiKoza": return Mat(ime, null, new Color(0.50f, 0.63f, 0.27f), 0f);
+                    case "UkiKonopac": return Mat(ime, null, new Color(0.56f, 0.43f, 0.24f), 0f);
+                    case "UkiKost": return Mat(ime, null, new Color(0.90f, 0.87f, 0.77f), 0f);
+                    case "UkiKamen": return Mat(ime, null, new Color(0.74f, 0.69f, 0.61f), 0f);
+                    case "UkiKoncic": return Mat(ime, null, new Color(0.33f, 0.20f, 0.12f), 0f);
+                    case "UkiTamno": return Mat(ime, null, new Color(0.16f, 0.13f, 0.11f), 0f);
+                }
+                return Mat(ime, ime, Color.white, 0f);
+            }, go => Prepisi(stari, go.AddComponent<Neprijatelj>()));
+            foreach (var m in materijali) if (m.Key.StartsWith("Uki")) { m.Value.SetFloat("_Kontura", 0.009f); EditorUtility.SetDirty(m.Value); }
+        }
+
+        static void UkiSluz(Igra igra)
+        {
+            var u = (ModelImporter)AssetImporter.GetAtPath(Ulaz + "SluzB.fbx");
+            u.animationType = ModelImporterAnimationType.None;
+            u.importAnimation = false;
+            u.preserveHierarchy = true;
+            u.SaveAndReimport();
+            var stari = igra.vrste[1].GetComponent<Neprijatelj>();
+            var go = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(Ulaz + "SluzB.fbx"));
+            go.name = "SluzB";
+            var a = go.GetComponent<Animator>();
+            if (a != null) UnityEngine.Object.DestroyImmediate(a);
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                var m = r.sharedMaterials;
+                for (int i = 0; i < m.Length; i++)
+                {
+                    string ime = m[i] != null ? m[i].name : "";
+                    m[i] = ime.StartsWith("SluzRuka") ? MatSluz("SluzRuka", false) : ime.StartsWith("Sluz") ? MatSluz("SluzTelo", true)
+                        : ime.StartsWith("PecurkaStapka") ? Mat("PecurkaStapka", "PecurkaStapka", Color.white, 0f) : Mat("Pecurka", "Pecurka", Color.white, 0.12f);
+                }
+                r.sharedMaterials = m;
+            }
+            Prepisi(stari, go.AddComponent<Neprijatelj>());
+            igra.vrste[1] = PrefabUtility.SaveAsPrefabAsset(go, Izlaz + "/SluzB.prefab");
+            UnityEngine.Object.DestroyImmediate(go);
+        }
+
+        static Material MatSluz(string ime, bool telo)
+        {
+            string put = Izlaz + "/" + ime + ".mat";
+            var s = AssetDatabase.LoadAssetAtPath<Shader>("Assets/SlimeIgra/CrtaniSluz.shader");
+            if (s == null || ShaderUtil.ShaderHasError(s)) Debug.LogError("Šejder CrtaniSluz ima grešku.");
+            var m = AssetDatabase.LoadAssetAtPath<Material>(put);
+            if (m == null) { m = new Material(s); AssetDatabase.CreateAsset(m, put); }
+            if (telo) m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Ulaz + "SluzLice.png"));
+            m.SetFloat("_Kristal", telo ? 1f : 0f);
+            m.SetFloat("_Visina", telo ? 0.616f : 0.14f);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        static void Prepisi(Neprijatelj od, Neprijatelj n)
+        {
+            n.vrsta = od.vrsta; n.zivot = od.zivot; n.steta = od.steta; n.brzina = od.brzina;
+            n.domet = od.domet; n.velicina = od.velicina; n.iskustvo = od.iskustvo;
         }
 
         static void Zameni(Igra igra, int i, string ime, AnimatorController kontroler, string koza)
@@ -114,6 +186,7 @@ namespace SlimeIgra
                 m.SetFloat("_Sija", sija);
                 AssetDatabase.CreateAsset(m, put);
             }
+            else if (slika == null) { m.SetColor("_BaseColor", boja); EditorUtility.SetDirty(m); }
             if (slika != null)
             {
                 var t = AssetDatabase.LoadAssetAtPath<Texture2D>(Ulaz + slika + ".png");
@@ -144,9 +217,11 @@ namespace SlimeIgra
             u.SaveAndReimport();
 
             string kp = Izlaz + "/" + model + ".controller";
-            AssetDatabase.DeleteAsset(kp);
-            var c = AnimatorController.CreateAnimatorControllerAtPath(kp);
+            // Isti fajl se puni iznova. Kad se obriše i napravi nov, likovi izgube vezu sa animacijama.
+            var c = AssetDatabase.LoadAssetAtPath<AnimatorController>(kp);
+            if (c == null) c = AnimatorController.CreateAnimatorControllerAtPath(kp);
             var masina = c.layers[0].stateMachine;
+            foreach (var staro in masina.states) masina.RemoveState(staro.state);
             int broj = 0;
             foreach (var o in AssetDatabase.LoadAllAssetsAtPath(put))
             {
@@ -158,6 +233,8 @@ namespace SlimeIgra
                 broj++;
             }
             if (broj < 12) Debug.LogWarning(model + ": pronađeno samo " + broj + " animacija.");
+            EditorUtility.SetDirty(c);
+            AssetDatabase.SaveAssets();
             return c;
         }
 
@@ -179,8 +256,12 @@ namespace SlimeIgra
             a.applyRootMotion = false;
             a.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             if (dodaj != null) dodaj(go);
-            var p = PrefabUtility.SaveAsPrefabAsset(go, Izlaz + "/" + ime + ".prefab");
+            string put = Izlaz + "/" + ime + ".prefab";
+            PrefabUtility.SaveAsPrefabAsset(go, put);
             UnityEngine.Object.DestroyImmediate(go);
+            AssetDatabase.ImportAsset(put, ImportAssetOptions.ForceUpdate);
+            var p = AssetDatabase.LoadAssetAtPath<GameObject>(put);
+            if (p.GetComponent<Animator>().runtimeAnimatorController == null) Debug.LogError(ime + " nema animacije.");
             return p;
         }
     }

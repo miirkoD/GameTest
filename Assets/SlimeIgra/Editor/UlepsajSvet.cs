@@ -68,6 +68,20 @@ namespace SlimeIgra
             EditorUtility.SetDirty(td);
         }
 
+        // Gradovi menjaju ulice i drveće oko sebe.
+        internal static void OsveziPodlogu(Igra igra)
+        {
+            PodesiTeksture();
+            NapraviMaterijale();
+            UcitajMreze();
+            var td = igra.teren.terrainData;
+            Undo.ClearAll();
+            Podloga(igra.teren, td);
+            Drvece(igra.teren, td);
+            Biljke(igra, igra.teren);
+            EditorUtility.SetDirty(td);
+        }
+
         // ---------- teksture i materijali ----------
         static void PodesiTeksture()
         {

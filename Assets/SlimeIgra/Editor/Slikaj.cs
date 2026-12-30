@@ -148,11 +148,22 @@ namespace SlimeIgra
         [MenuItem("Mapa/Alati/Slikaj mapu")]
         static void Mapa()
         {
+            Obidji("mapa_", new[] { new Vector3(3363.5f, 0f, 3092.2f), new Vector3(3363.5f, 0f, 3092.2f), new Vector3(3440f, 0f, 3010f), new Vector3(3363f, 0f, 3125f), new Vector3(2468f, 0f, 3252f), new Vector3(3060f, 0f, 4585f), new Vector3(3895f, 0f, 2640f), new Vector3(3000f, 0f, 2700f) });
+        }
+
+        // Dok igra radi: po jedna slika iz svakog grada.
+        [MenuItem("Mapa/Alati/Slikaj gradove")]
+        static void Gradovi()
+        {
+            Obidji("grad_", new[] { new Vector3(1449f, 0f, 4293f), new Vector3(1500f, 0f, 4205f), new Vector3(1449f, 0f, 4316f), new Vector3(3184f, 0f, 4808f), new Vector3(3182f, 0f, 4836f), new Vector3(4902f, 0f, 4452f), new Vector3(4908f, 0f, 4462f), new Vector3(5150f, 0f, 2925f), new Vector3(5080f, 0f, 2985f), new Vector3(3776f, 0f, 1195f), new Vector3(3806.5f, 0f, 947f), new Vector3(2752f, 0f, 808f), new Vector3(906f, 0f, 2816f), new Vector3(1851f, 0f, 2772f), new Vector3(2110f, 0f, 2538f), new Vector3(3363.5f, 0f, 3092.2f) }, new[] { 2, 2, 0, 2, 0, 2, 0, 2, 2, 2, 2, 2, 2, 2, 2, 0 }, new[] { 0f, 0f, 35f, 0f, 35f, 8f, 35f, -20f, -40f, 30f, 150f, -10f, 12f, 0f, -52f, 35f });
+        }
+
+        static void Obidji(string naziv, Vector3[] mesta, int[] pogled = null, float[] okret = null)
+        {
             var igra = Object.FindAnyObjectByType<Igra>();
             if (!Application.isPlaying || igra == null) { Debug.LogWarning("Prvo pokreni igru (Play)."); return; }
             Directory.CreateDirectory(Folder);
             Application.runInBackground = true;
-            var mesta = new[] { new Vector3(3363.5f, 0f, 3092.2f), new Vector3(3363.5f, 0f, 3092.2f), new Vector3(3440f, 0f, 3010f), new Vector3(3363f, 0f, 3125f), new Vector3(2468f, 0f, 3252f), new Vector3(3060f, 0f, 4585f), new Vector3(3895f, 0f, 2640f), new Vector3(3000f, 0f, 2700f) };
             int broj = 0, najvise = igra.najviseNeprijatelja;
             float kad = 0f;
             bool stigao = false;
@@ -170,16 +181,19 @@ namespace SlimeIgra
                 {
                     var p = mesta[broj];
                     p.y = igra.Visina(p) + 0.1f;
+                    RaycastHit tlo;
+                    if (pogled != null && Physics.Raycast(p + Vector3.up * 5f, Vector3.down, out tlo, 6f, 1)) p.y = Mathf.Max(p.y, tlo.point.y + 0.1f);
                     igra.igrac.Prebaci(p);
+                    if (okret != null) igra.kamera.okret = okret[broj];
                     igra.igrac.Izleci(1000f);
-                    igra.kamera.izabran = broj == 1 || broj == 3 ? 2 : 0;
+                    igra.kamera.izabran = pogled != null ? pogled[broj] : broj == 1 || broj == 3 ? 2 : 0;
                     igra.kamera.Odmah();
                     stigao = true;
                     kad = Time.time + 1.6f;
                     return;
                 }
                 if (Time.time < kad) return;
-                ScreenCapture.CaptureScreenshot(Folder + "/mapa_" + broj + ".png", 2);
+                ScreenCapture.CaptureScreenshot(Folder + "/" + naziv + broj + ".png", 2);
                 stigao = false;
                 broj++;
             };

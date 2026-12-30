@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace SlimeIgra
 {
@@ -19,6 +21,40 @@ namespace SlimeIgra
 
         Vector3 meta;
         float nagib = 53f, daljina = 17f;
+
+        // Kuće u koje bi kamera ušla nestaju dok ne prođeš, a senka im ostaje.
+        class Skrivena { public Renderer[] r; public ShadowCastingMode[] bilo; public int kadar; }
+        readonly Dictionary<LODGroup, Skrivena> skrivene = new Dictionary<LODGroup, Skrivena>();
+        readonly List<LODGroup> vrati = new List<LODGroup>();
+        readonly Collider[] bliski = new Collider[96];
+
+        void SkloniKuce(Vector3 poz)
+        {
+            int n = Physics.OverlapCapsuleNonAlloc(poz, Vector3.Lerp(poz, meta, 0.5f), 1.8f, bliski, 1);
+            for (int i = 0; i < n; i++)
+            {
+                if (!(bliski[i] is BoxCollider)) continue;
+                var g = bliski[i].GetComponent<LODGroup>();
+                if (g == null || g.size < 7f) continue;
+                Skrivena s;
+                if (!skrivene.TryGetValue(g, out s))
+                {
+                    s = new Skrivena { r = g.GetComponentsInChildren<Renderer>() };
+                    s.bilo = System.Array.ConvertAll(s.r, x => x.shadowCastingMode);
+                    foreach (var x in s.r) x.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+                    skrivene[g] = s;
+                }
+                s.kadar = Time.frameCount;
+            }
+            vrati.Clear();
+            foreach (var p in skrivene) if (Time.frameCount - p.Value.kadar > 6) vrati.Add(p.Key);
+            foreach (var g in vrati)
+            {
+                var s = skrivene[g];
+                for (int i = 0; i < s.r.Length; i++) if (s.r[i] != null) s.r[i].shadowCastingMode = s.bilo[i];
+                skrivene.Remove(g);
+            }
+        }
 
         public string Sledeci()
         {
@@ -55,6 +91,8 @@ namespace SlimeIgra
             poz.y = Mathf.Max(poz.y, igra.Visina(poz) + 0.7f, igra.more + 0.6f);
             transform.position = poz;
             transform.rotation = Quaternion.LookRotation(meta - poz, rot * Vector3.up);
+
+            SkloniKuce(poz);
 
             // Šejder pravi rupu u drveću i zgradama koje zaklanjaju lika.
             Shader.SetGlobalVector("_IgraRupa", new Vector4(Vector3.Distance(poz, meta), 3.2f / Mathf.Max(daljina, 1f), 0f, 0f));

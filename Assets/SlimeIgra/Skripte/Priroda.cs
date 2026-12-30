@@ -162,7 +162,9 @@ namespace SlimeIgra
                             sansa += w[l] * t.podloge[l];
                         }
                         float staza = w[6];
-                        sansa += t.uzStazu * Mathf.Clamp01(staza * 6f) * Mathf.Clamp01(1.5f - staza * 4f);
+                        // uz staze u pustinji i vulkanu rastu samo kamenčići
+                        float zeleno = t.podloge[2] > 0.1f ? 1f : Mathf.Clamp01((w[0] + w[1]) * 4f);
+                        sansa += t.uzStazu * zeleno * Mathf.Clamp01(staza * 6f) * Mathf.Clamp01(1.5f - staza * 4f);
                         if (t.podloge[6] <= 0f && staza > 0.42f) continue;
                         if (sansa <= 0.003f) continue;
                         float gr = Mathf.PerlinNoise(x * 0.11f + v * 17.3f, z * 0.11f + v * 5.1f) * 0.65f + Mathf.PerlinNoise(x * 0.29f + v * 3.7f, z * 0.29f + 40f) * 0.35f;

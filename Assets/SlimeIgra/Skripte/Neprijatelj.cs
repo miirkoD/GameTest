@@ -10,8 +10,10 @@ namespace SlimeIgra
 
         public bool Mrtav { get { return umire > 0f; } }
 
+        bool Vuk { get { return vrsta == "wolf"; } }
+
         Kostur k;
-        float umire, osamucen, bljesak, zamahuje, pauza, vreme, rodjen, ugao;
+        float umire, osamucen, bljesak, zamahuje, pauza, vreme, rodjen, ugao, nagib;
         bool svetli;
         float zavrsava;
         Vector3 odbacen, lutanje, kapaMesto;
@@ -38,6 +40,14 @@ namespace SlimeIgra
             if (zivot > 0f) return;
             umire = k != null && k.ImaAnimacije ? 1.5f : 0.45f;
             Igra.I.Pobedjen(this);
+        }
+
+        // Igrač je dočekao udarac štitom.
+        public void Odbijen(Vector3 smer)
+        {
+            osamucen = 0.4f;
+            pauza = 1.1f;
+            odbacen = smer * (7f / velicina);
         }
 
         void Idi(Vector3 pomak)
@@ -93,8 +103,8 @@ namespace SlimeIgra
                     zamahuje -= dt;
                     if (zamahuje <= 0f)
                     {
-                        if (d < domet + 0.7f && Mathf.Abs(dy) < 2f) igra.igrac.Povredi(steta * Random.Range(0.85f, 1.15f));
-                        pauza = Random.Range(1.1f, 1.8f);
+                        if (d < domet + 0.7f && Mathf.Abs(dy) < 2f) { pauza = Random.Range(1.1f, 1.8f); igra.igrac.Povredi(steta * Random.Range(0.85f, 1.15f), false, this); }
+                        else pauza = Random.Range(1.1f, 1.8f);
                     }
                 }
                 else if (d < 21f)
@@ -110,7 +120,7 @@ namespace SlimeIgra
                     if (do_.magnitude < 1f || Random.value < dt * 0.15f)
                         lutanje = transform.position + new Vector3(Random.Range(-8f, 8f), 0f, Random.Range(-8f, 8f));
                     ugao = Mathf.LerpAngle(ugao, Mathf.Atan2(do_.x, do_.z) * Mathf.Rad2Deg, 1f - Mathf.Exp(-4f * dt));
-                    v = brzina * 0.3f;
+                    v = brzina * (Vuk ? 0.22f : 0.3f);
                 }
                 if (v > 0f) Idi(Quaternion.Euler(0f, ugao, 0f) * Vector3.forward * (v * dt));
 
@@ -127,7 +137,13 @@ namespace SlimeIgra
             var p = transform.position;
             p.y = igra.Tlo(p);
             transform.position = p;
-            transform.rotation = Quaternion.Euler(0f, ugao, 0f);
+            if (Vuk && k.ImaAnimacije) // četiri noge: telo prati nagib terena
+            {
+                var f = Quaternion.Euler(0f, ugao, 0f) * Vector3.forward * (0.45f * velicina);
+                float n = Mathf.Atan2(igra.Tlo(p - f) - igra.Tlo(p + f), 0.9f * velicina) * Mathf.Rad2Deg;
+                nagib = Mathf.Lerp(nagib, Mathf.Clamp(n, -32f, 32f), 1f - Mathf.Exp(-9f * dt));
+            }
+            transform.rotation = Quaternion.Euler(nagib, ugao, 0f);
             transform.localScale = Vector3.one * (velicina * Mathf.Clamp(rodjen * 3f, 0.01f, 1f));
             Animiraj(v);
         }
@@ -138,10 +154,10 @@ namespace SlimeIgra
             if (k.ImaAnimacije)
             {
                 if (osamucen > 0f) k.Pusti("Hit_Chest", 0.05f, 1.4f);
-                else if (zamahuje > 0f) { k.Pusti("Sword_Attack", 0.08f, 0.95f, 0.02f); zavrsava = 0.45f; }
+                else if (zamahuje > 0f) { k.Pusti("Sword_Attack", 0.08f, Vuk ? 1.1f : 0.95f, Vuk ? 0.04f : 0.02f); zavrsava = 0.45f; }
                 else if (zavrsava > 0f) zavrsava -= Time.deltaTime; // zamah se vidi do kraja
-                else if (v > 2f) k.Pusti("Jog_Fwd_Loop", 0.15f, v / (3.4f * velicina));
-                else if (v > 0f) k.Pusti("Walk_Loop", 0.2f);
+                else if (v > 2f) k.Pusti("Jog_Fwd_Loop", 0.15f, v / ((Vuk ? 3.8f : 3.4f) * velicina));
+                else if (v > 0f) k.Pusti("Walk_Loop", 0.2f, Vuk ? v / (1.05f * velicina) : 1f);
                 else k.Pusti("Idle_Loop", 0.2f);
                 return;
             }

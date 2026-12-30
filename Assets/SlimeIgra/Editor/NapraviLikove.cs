@@ -33,6 +33,44 @@ namespace SlimeIgra
             Debug.Log("Novi likovi su u igri.");
         }
 
+        // Samo vuk, ostali likovi se ne diraju.
+        [MenuItem("Mapa/Ubaci vukove")]
+        static void MeniVuk()
+        {
+            if (Application.isPlaying) { Debug.LogWarning("Prvo zaustavi igru (Play)."); return; }
+            var scena = EditorSceneManager.GetActiveScene();
+            Igra igra = null;
+            foreach (var go in scena.GetRootGameObjects()) if (igra == null) igra = go.GetComponent<Igra>();
+            if (igra == null || !File.Exists(Ulaz + "VukUki.fbx")) { Debug.LogWarning("Otvori scenu igre, pa pokušaj ponovo."); return; }
+            sejder = AssetDatabase.LoadAssetAtPath<Shader>("Assets/SlimeIgra/CrtaniLik.shader");
+            materijali = new Dictionary<string, Material>();
+            UkiVuk(igra);
+            EditorUtility.SetDirty(igra);
+            EditorSceneManager.MarkSceneDirty(scena);
+            AssetDatabase.SaveAssets();
+            EditorSceneManager.SaveScene(scena);
+            Debug.Log("Vukovi su u igri.");
+        }
+
+        static void UkiVuk(Igra igra)
+        {
+            var stari = igra.vrste[2].GetComponent<Neprijatelj>();
+            igra.vrste[2] = Prefab("VukUki", "VukUki", Uvezi("VukUki", 6), ime =>
+            {
+                int t = ime.IndexOf('.');
+                if (t > 0) ime = ime.Substring(0, t);
+                switch (ime)
+                {
+                    case "UkiVukTamno": return Mat(ime, null, new Color(0.13f, 0.12f, 0.14f), 0f);
+                    case "UkiKost": return Mat(ime, null, new Color(0.90f, 0.87f, 0.77f), 0f);
+                    case "UkiVukUsta": return Mat(ime, null, new Color(0.42f, 0.13f, 0.15f), 0f);
+                    case "UkiVukJezik": return Mat(ime, null, new Color(0.80f, 0.38f, 0.40f), 0f);
+                }
+                return Mat(ime, ime, Color.white, 0f);
+            }, go => Prepisi(stari, go.AddComponent<Neprijatelj>()));
+            foreach (var m in materijali) if (m.Key.StartsWith("UkiVuk")) { m.Value.SetFloat("_Kontura", m.Key == "UkiVuk" ? 0.008f : 0.004f); EditorUtility.SetDirty(m.Value); }
+        }
+
         public static bool Primeni(Igra igra)
         {
             if (!File.Exists(Ulaz + "Vitez_0.fbx") || !File.Exists(Ulaz + "Goblin.fbx")) return false;
@@ -53,6 +91,7 @@ namespace SlimeIgra
                 }
             }
             igra.igrac.likovi = likovi;
+            if (File.Exists(Ulaz + "StitRuka.fbx")) igra.igrac.stitovi = new[] { Stit(""), Stit("P") };
             igra.igrac.trajanjeUdarca = 0.55f;
             EditorUtility.SetDirty(igra.igrac);
 
@@ -60,6 +99,7 @@ namespace SlimeIgra
             if (File.Exists(Ulaz + "GoblinUki.fbx")) UkiGoblin(igra);
             else Zameni(igra, 0, "Goblin", kg, "GoblinKoza");
             if (File.Exists(Ulaz + "SluzB.fbx")) UkiSluz(igra);
+            if (File.Exists(Ulaz + "VukUki.fbx")) UkiVuk(igra);
             Zameni(igra, 3, "Demon", kg, "DemonKoza");
             Zameni(igra, 4, "Trol", kg, "TrolKoza");
             EditorUtility.SetDirty(igra);
@@ -130,6 +170,22 @@ namespace SlimeIgra
             return m;
         }
 
+        static GameObject Stit(string p)
+        {
+            var u = (ModelImporter)AssetImporter.GetAtPath(Ulaz + "StitRuka.fbx");
+            u.animationType = ModelImporterAnimationType.None;
+            u.importAnimation = false;
+            u.SaveAndReimport();
+            var koren = new GameObject("StitRuka" + p);
+            var go = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(Ulaz + "StitRuka.fbx"), koren.transform);
+            go.name = "Stit";
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+                r.sharedMaterials = Array.ConvertAll(r.sharedMaterials, m => { string n = m != null ? m.name : ""; int t = n.IndexOf('.'); return MaterijalViteza(t > 0 ? n.Substring(0, t) : n, p, 0); });
+            var pf = PrefabUtility.SaveAsPrefabAsset(koren, Izlaz + "/StitRuka" + p + ".prefab");
+            UnityEngine.Object.DestroyImmediate(koren);
+            return pf;
+        }
+
         static void Prepisi(Neprijatelj od, Neprijatelj n)
         {
             n.vrsta = od.vrsta; n.zivot = od.zivot; n.steta = od.steta; n.brzina = od.brzina;
@@ -198,7 +254,7 @@ namespace SlimeIgra
             return m;
         }
 
-        static AnimatorController Uvezi(string model)
+        static AnimatorController Uvezi(string model, int najmanje = 12)
         {
             string put = Ulaz + model + ".fbx";
             var u = (ModelImporter)AssetImporter.GetAtPath(put);
@@ -232,7 +288,7 @@ namespace SlimeIgra
                 if (klip.name == "Idle_Loop") masina.defaultState = s;
                 broj++;
             }
-            if (broj < 12) Debug.LogWarning(model + ": pronađeno samo " + broj + " animacija.");
+            if (broj < najmanje) Debug.LogWarning(model + ": pronađeno samo " + broj + " animacija.");
             EditorUtility.SetDirty(c);
             AssetDatabase.SaveAssets();
             return c;

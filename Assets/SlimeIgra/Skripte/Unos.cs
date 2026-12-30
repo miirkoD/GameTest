@@ -11,7 +11,7 @@ namespace SlimeIgra
     public static class Unos
     {
         // Komande iz alata Mapa > Alati (probe bez tastature).
-        public static bool Proba, ProbaTrci;
+        public static bool Proba, ProbaTrci, ProbaStit;
         public static Vector2 ProbaKretanje;
         public static int ProbaDugme = -1;
 #if ENABLE_LEGACY_INPUT_MANAGER
@@ -33,8 +33,8 @@ namespace SlimeIgra
         public static bool Trci { get { return ProbaTrci || Input.GetKey(KeyCode.LeftShift); } }
         public static bool Udarac { get { return Proba || Input.GetMouseButton(0); } }
         public static bool Klik { get { return Input.GetMouseButtonDown(0); } }
-        public static bool OkreceKameru { get { return Input.GetMouseButton(1); } }
-        public static float MisX { get { return Input.GetAxisRaw("Mouse X") * 12f; } }
+        public static bool Stit { get { return ProbaStit || Input.GetMouseButton(1); } }
+        public static Vector2 Pomeraj { get { return new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * 12f; } }
         public static float Tockic { get { return Mathf.Clamp(Input.mouseScrollDelta.y, -1f, 1f); } }
         public static Vector2 Mis { get { return Input.mousePosition; } }
         public static bool Pritisnuto(Dugme d) { return ProbaDugme == (int)d || Input.GetKeyDown(Tasteri[(int)d]); }
@@ -53,8 +53,8 @@ namespace SlimeIgra
         public static bool Trci { get { return ProbaTrci || Drzi(Key.LeftShift); } }
         public static bool Udarac { get { return Proba || (Mouse.current != null && Mouse.current.leftButton.isPressed); } }
         public static bool Klik { get { return Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame; } }
-        public static bool OkreceKameru { get { return Mouse.current != null && Mouse.current.rightButton.isPressed; } }
-        public static float MisX { get { return Mouse.current != null ? Mouse.current.delta.ReadValue().x : 0f; } }
+        public static bool Stit { get { return ProbaStit || (Mouse.current != null && Mouse.current.rightButton.isPressed); } }
+        public static Vector2 Pomeraj { get { return Mouse.current != null ? Mouse.current.delta.ReadValue() : Vector2.zero; } }
         public static float Tockic { get { return Mouse.current != null ? Mathf.Clamp(Mouse.current.scroll.ReadValue().y, -1f, 1f) : 0f; } }
         public static Vector2 Mis { get { return Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero; } }
         public static bool Pritisnuto(Dugme d) { return ProbaDugme == (int)d || (Keyboard.current != null && Keyboard.current[Tasteri[(int)d]].wasPressedThisFrame); }

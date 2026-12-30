@@ -19,16 +19,22 @@ namespace SlimeIgra
         public float trajanjeUdarca = 0.4f;
         public float pauzaVrtloga = 5f;
         public float velicinaMaca = 0.88f;
+        [Tooltip("Koliko štete prođe kroz štit (desni klik)")]
+        public float krozStit = 0.12f;
+        [Tooltip("Isto, za rangove bez štita: brane se mačem")]
+        public float krozMac = 0.4f;
 
         [HideInInspector] public GameObject[] likovi;   // 4 bež, 4 plava
         [HideInInspector] public GameObject[] macevi;   // 4 bež, 4 plava, 4 low poly
         [HideInInspector] public GameObject zamah;
+        [HideInInspector] public GameObject[] stitovi;  // bež, plavi
 
         public int Rang { get; private set; }
         public int Stil { get; private set; }
         public float Zivot { get; private set; }
         public float MaxZivot { get { return zivotPoRangu[Rang]; } }
         public float VrtlogZa { get; private set; }
+        public bool Brani { get { return branim > 0.6f; } }
         public bool Mrtav { get { return mrtav > 0f; } }
 
         CharacterController telo;
@@ -38,6 +44,8 @@ namespace SlimeIgra
         float brzina, vy, ugao, smer, napad = -1f, vrtlog, ranjen, mrtav, korak, uVazduhu;
         int strana = 1;
         bool noviNapad;
+        Transform stit, macKost;
+        float branim, trzaj;
 
         void Awake()
         {
@@ -61,6 +69,15 @@ namespace SlimeIgra
             mac.transform.localPosition = Vector3.zero;
             mac.transform.localRotation = Quaternion.identity;
             if (saka.name == "mac_r") mac.transform.localScale = Vector3.one * (velicinaMaca / Mathf.Max(0.0001f, saka.lossyScale.x));
+            macKost = saka;
+            stit = null;
+            Transform mesto = null;
+            foreach (var t in model.GetComponentsInChildren<Transform>()) if (t.name == "stit_l") mesto = t;
+            if (mesto != null && stitovi != null && stitovi.Length > 1)
+            {
+                stit = Instantiate(stitovi[stil == 1 ? 1 : 0], model.transform).transform;
+                StitNaMesto(mesto);
+            }
             k = new Kostur(model.transform);
             Zivot = Mathf.Min(Zivot, MaxZivot);
         }
@@ -83,9 +100,24 @@ namespace SlimeIgra
 
         public void Izleci(float koliko) { Zivot = Mathf.Min(MaxZivot, Zivot + koliko); }
 
-        public void Povredi(float steta, bool stalno = false)
+        public void Povredi(float steta, bool stalno = false, Neprijatelj od = null)
         {
             if (Mrtav || (!stalno && ranjen > 0f)) return;
+            if (od != null && Brani)
+            {
+                var d = od.transform.position - transform.position;
+                d.y = 0f;
+                if (Vector3.Angle(transform.forward, d) < 80f)
+                {
+                    steta *= stit != null ? krozStit : krozMac;
+                    trzaj = 1f;
+                    od.Odbijen(d.normalized);
+                    Igra.I.ZvukStita();
+                    Zivot = Mathf.Max(1f, Zivot - steta);
+                    Igra.I.Broj(transform.position + Vector3.up * 2.1f, "Blok", new Color(0.75f, 0.9f, 1f));
+                    return;
+                }
+            }
             Zivot -= steta;
             if (!stalno)
             {
@@ -128,12 +160,28 @@ namespace SlimeIgra
             bool lava;
             float voda = igra.NivoVode(poz, out lava), tlo = igra.Visina(poz);
             bool pliva = !lava && voda - tlo > 1.15f && poz.y < voda - 0.85f;
-            bool trci = Unos.Trci;
-            float cilj = pliva ? plivanje : trci ? trk : hod;
+            bool brani = Unos.Stit && !pliva && napad < 0f && vrtlog <= 0f;
+            branim = Mathf.MoveTowards(branim, brani ? 1f : 0f, dt * (brani ? 6.5f : 5f));
+            trzaj = Mathf.MoveTowards(trzaj, 0f, dt * 5f);
+            bool trci = Unos.Trci && !brani;
+            float cilj = pliva ? plivanje : brani ? hod * 0.55f : trci ? trk : hod;
             brzina = Mathf.Lerp(brzina, unos.magnitude > 0.08f ? cilj * unos.magnitude : 0f, 1f - Mathf.Exp(-12f * dt));
             if (unos.magnitude > 0.08f)
                 smer = Mathf.Atan2(unos.x, unos.y) * Mathf.Rad2Deg + igra.kamera.okret;
-            if (napad < 0f) ugao = Mathf.LerpAngle(ugao, smer, 1f - Mathf.Exp(-14f * dt));
+            if (brani) // gleda gde i kamera, a ako je neko blizu, okrene se ka njemu
+            {
+                float ka = igra.kamera.okret;
+                var n = igra.Najblizi(poz, 5f);
+                if (n != null)
+                {
+                    var d = n.transform.position - poz;
+                    float a = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
+                    if (Mathf.Abs(Mathf.DeltaAngle(a, ka)) < 100f) ka = a;
+                }
+                ugao = Mathf.LerpAngle(ugao, ka, 1f - Mathf.Exp(-14f * dt));
+                if (unos.magnitude <= 0.08f && brzina < 0.3f) smer = ugao;
+            }
+            else if (napad < 0f) ugao = Mathf.LerpAngle(ugao, smer, 1f - Mathf.Exp(-14f * dt));
 
             var pomak = Quaternion.Euler(0f, smer, 0f) * Vector3.forward * (brzina * (napad >= 0f ? 0.45f : 1f));
             if (pliva)
@@ -203,6 +251,61 @@ namespace SlimeIgra
             bool vidiSe = vrtlog > 0f || (napad > 0.3f && napad < 0.75f);
             zamah.SetActive(vidiSe);
             if (vidiSe) zamah.transform.localScale = Vector3.one * (domet / 2.35f);
+        }
+
+        // ---------- štit ----------
+        void StitNaMesto(Transform t)
+        {
+            // Kost stoji u sredini štita: gore je lice štita, napred je gornja ivica.
+            stit.SetPositionAndRotation(t.position, Quaternion.LookRotation(-t.up, t.forward));
+        }
+
+        // Posle animacije: ruka diže štit (ili mač) ispred grudi.
+        void LateUpdate()
+        {
+            if (k == null || model == null || !k.ImaAnimacije) return;
+            float w = Mrtav ? 0f : branim * branim * (3f - 2f * branim);
+            if (Mrtav) branim = 0f;
+            var m = model.transform;
+            float nazad = Mathf.Sin(trzaj * Mathf.PI) * 0.09f;
+            if (stit == null)
+            {
+                if (w <= 0f || macKost == null) return;
+                Ruka(k["upperarm_r"], k["lowerarm_r"], k["hand_r"], m.TransformPoint(new Vector3(0.20f, 1.16f, 0.40f - nazad)), m.TransformDirection(new Vector3(0.8f, -0.9f, -0.1f)), w);
+                var h = k["hand_r"];
+                h.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(macKost.up, m.TransformDirection(new Vector3(-0.80f, 0.62f, 0.10f))), w) * h.rotation;
+                return;
+            }
+            var mesto = k["stit_l"];
+            StitNaMesto(mesto);
+            if (w <= 0f) return;
+            // Ruka prvo ide iza leđa po štit, pa ga iznosi levom stranom napred.
+            float p = Mathf.Clamp01((w - 0.25f) / 0.75f), luk = Mathf.Sin(p * Mathf.PI);
+            var napred = m.TransformPoint(new Vector3(-0.05f, 1.21f, 0.47f - nazad)) + m.TransformDirection(Vector3.left) * (luk * 0.42f);
+            var licem = Quaternion.LookRotation(-m.TransformDirection(new Vector3(-0.10f, 0.06f, 1f)), m.up);
+            var bok = Quaternion.LookRotation(m.right, m.up); // na pola puta štit gleda ulevo
+            stit.position = Vector3.Lerp(stit.position, napred, p);
+            stit.rotation = p < 0.5f ? Quaternion.Slerp(stit.rotation, bok, p * 2f) : Quaternion.Slerp(bok, licem, p * 2f - 1f);
+            var drska = stit.position + stit.forward * 0.07f;
+            Ruka(k["upperarm_l"], k["lowerarm_l"], k["hand_l"], drska, m.TransformDirection(new Vector3(-0.9f, -0.8f, -0.1f)), Mathf.Clamp01(w * 4f));
+        }
+
+        static void Ruka(Transform a, Transform b, Transform c, Vector3 cilj, Vector3 lakat, float w)
+        {
+            if (a == null || b == null || c == null) return;
+            Quaternion a0 = a.rotation, b0 = b.rotation, c0 = c.rotation;
+            float l1 = Vector3.Distance(a.position, b.position), l2 = Vector3.Distance(b.position, c.position);
+            var d = cilj - a.position;
+            float r = Mathf.Clamp(d.magnitude, Mathf.Abs(l1 - l2) * 1.05f, (l1 + l2) * 0.995f);
+            d.Normalize();
+            float x = (l1 * l1 + r * r - l2 * l2) / (2f * r), y = Mathf.Sqrt(Mathf.Max(0f, l1 * l1 - x * x));
+            var g = a.position + d * x + Vector3.ProjectOnPlane(lakat, d).normalized * y;
+            var kraj = a.position + d * r;
+            a.rotation = Quaternion.Slerp(a0, Quaternion.FromToRotation(b.position - a.position, g - a.position) * a0, w);
+            var bs = b.rotation;
+            var puna = Quaternion.FromToRotation(c.position - b.position, kraj - b.position) * bs;
+            b.rotation = Quaternion.Slerp(bs, puna, w);
+            c.rotation = Quaternion.Slerp(c.rotation, c0, 0.35f * w);
         }
 
         void Pogodi(float domet, float luk, float mnozilac)

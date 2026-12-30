@@ -255,6 +255,37 @@ Transform:
   - {fileID: 2350789326211882605}
   m_Father: {fileID: 8587134679759420981}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1081221545451523834
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2143471705970411277}
+  m_Layer: 0
+  m_Name: stit_l
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2143471705970411277
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1081221545451523834}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.77810055, y: -0.09266534, z: -0.06925328, w: 0.61739504}
+  m_LocalPosition: {x: 0.039863523, y: -0.05045343, z: -0.18885474}
+  m_LocalScale: {x: 0.99999994, y: 1, z: 1.0000001}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1717441847940105328}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1140804003194944662
 GameObject:
   m_ObjectHideFlags: 0
@@ -1780,6 +1811,7 @@ Transform:
   - {fileID: 8494081981277548422}
   - {fileID: 3677629607549125994}
   - {fileID: 6394648242643537820}
+  - {fileID: 2143471705970411277}
   m_Father: {fileID: 7586846954541889648}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7628712472684259097
@@ -2011,9 +2043,6 @@ SkinnedMeshRenderer:
   - {fileID: 2100000, guid: a5e6533633451c54d8fb33c430d40e53, type: 2}
   - {fileID: 2100000, guid: 7b2f18b834d72b2468a8bb25380773ae, type: 2}
   - {fileID: 2100000, guid: 08c05a89d34c56c4698cff33fc4da023, type: 2}
-  - {fileID: 2100000, guid: caa805f1d4e34b341a9400a08967ff7e, type: 2}
-  - {fileID: 2100000, guid: d9b948910b41e094e86681b1f59d9da0, type: 2}
-  - {fileID: 2100000, guid: d430d2f860ff4a14682f7b3ef7e7a1de, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -2098,6 +2127,7 @@ SkinnedMeshRenderer:
   - {fileID: 4185996241891786227}
   - {fileID: 720947341167451807}
   - {fileID: 939205862151749103}
+  - {fileID: 2143471705970411277}
   - {fileID: 3504701765809777845}
   - {fileID: 8150004298978035752}
   - {fileID: 884504234744026370}
@@ -2111,8 +2141,8 @@ SkinnedMeshRenderer:
   m_BlendShapeWeights: []
   m_RootBone: {fileID: 2572113287122809309}
   m_AABB:
-    m_Center: {x: -0.0062443465, y: 0.045235693, z: 0.89048314}
-    m_Extent: {x: 0.4880818, y: 0.43141377, z: 1.0032854}
+    m_Center: {x: -0.0062443465, y: 0.045089543, z: 0.89048314}
+    m_Extent: {x: 0.4880818, y: 0.43126762, z: 1.0032854}
   m_DirtyAABB: 0
 --- !u!1 &8190962125670713268
 GameObject:

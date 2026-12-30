@@ -41,7 +41,8 @@ namespace SlimeIgra
         readonly List<BrojNaEkranu> brojevi = new List<BrojNaEkranu>();
         readonly RaycastHit[] pogoci = new RaycastHit[8];
         AudioSource zvuk;
-        AudioClip zamahZvuk, udarZvuk;
+        AudioClip zamahZvuk, udarZvuk, stitZvuk;
+        [System.NonSerialized] public bool sledeciStop; // samo za probe
         bool mapaOtvorena, biraEvoluciju, pomoc = true;
         int iskustvo, pobedjeno;
         float sledeci = 1.2f, porukaDo;
@@ -57,6 +58,7 @@ namespace SlimeIgra
             zvuk = gameObject.AddComponent<AudioSource>();
             zamahZvuk = NapraviZvuk("zamah", 0.18f, true);
             udarZvuk = NapraviZvuk("udarac", 0.14f, false);
+            stitZvuk = NapraviZveket();
             belo = Texture2D.whiteTexture;
         }
 
@@ -203,6 +205,24 @@ namespace SlimeIgra
         public void Broj(Vector3 p, string t, Color c) { brojevi.Add(new BrojNaEkranu { p = p, t = t, c = c, v = 0.8f }); }
         public void Zvuk(bool zamah, float jacina) { zvuk.PlayOneShot(zamah ? zamahZvuk : udarZvuk, jacina * 0.5f); }
 
+        public void ZvukStita() { zvuk.PlayOneShot(stitZvuk, 0.55f); }
+
+        // Kratak metalni udarac.
+        static AudioClip NapraviZveket()
+        {
+            const int Hz = 22050;
+            var d = new float[(int)(Hz * 0.28f)];
+            for (int i = 0; i < d.Length; i++)
+            {
+                float t = i / (float)Hz, g = Mathf.Exp(-t * 16f), v = 0f;
+                foreach (var f in new[] { 410f, 873f, 1490f, 2310f }) v += Mathf.Sin(t * f * 2f * Mathf.PI) * 0.2f;
+                d[i] = (v + Random.Range(-1f, 1f) * 0.5f * Mathf.Exp(-t * 90f)) * g;
+            }
+            var c = AudioClip.Create("stit", d.Length, 1, Hz, false);
+            c.SetData(d, 0);
+            return c;
+        }
+
         static AudioClip NapraviZvuk(string ime, float trajanje, bool sum)
         {
             const int Hz = 22050;
@@ -242,7 +262,7 @@ namespace SlimeIgra
                         Poruka(Rangovi[i]);
                     }
                 sledeci -= Time.deltaTime;
-                if (sledeci < 0f && neprijatelji.Count < najviseNeprijatelja) { Stvori(); sledeci = razmakStvaranja; }
+                if (!sledeciStop && sledeci < 0f && neprijatelji.Count < najviseNeprijatelja) { Stvori(); sledeci = razmakStvaranja; }
                 string ovde = "";
                 foreach (var m in mesta)
                 {
@@ -379,8 +399,8 @@ namespace SlimeIgra
             Pisi(new Rect(20f, 124f, 400f, 30f), igrac.VrtlogZa > 0f ? "Vrtlog za " + Mathf.CeilToInt(igrac.VrtlogZa) : "Vrtlog spreman (E)", 20, TextAnchor.UpperLeft, svetlo);
 
             if (pomoc)
-                Pisi(new Rect(20f, h - 74f, w - 40f, 60f), "WASD kretanje   Shift trčanje   Levi klik udarac   E vrtlog   Space skok   Desni klik okreće kameru   Točkić zum\n"
-                    + "C kamera   M mapa   1 2 3 4 mač i oprema   R stil mača   H sakrij pomoć", 18, TextAnchor.LowerCenter, svetlo);
+                Pisi(new Rect(20f, h - 74f, w - 40f, 60f), "WASD kretanje   Shift trčanje   Levi klik udarac   Desni klik štit   E vrtlog   Space skok   Miš okreće kameru   Točkić zum\n"
+                    + "C kamera   M mapa   1 2 3 4 mač i oprema   R stil mača   H sakrij pomoć   Esc oslobađa miš", 18, TextAnchor.LowerCenter, svetlo);
 
             if (Time.unscaledTime < porukaDo)
             {

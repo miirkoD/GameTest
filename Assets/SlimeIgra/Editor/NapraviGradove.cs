@@ -187,6 +187,7 @@ namespace SlimeIgra
                 var ind = new int[m.i];
                 Buffer.BlockCopy(b, ix, ind, 0, m.i * 4);
                 mesh.Clear();
+                mesh.indexFormat = m.v > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16;
                 mesh.vertices = pos;
                 mesh.normals = nor;
                 mesh.uv = uv;

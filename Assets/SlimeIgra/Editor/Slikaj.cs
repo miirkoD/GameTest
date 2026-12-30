@@ -151,6 +151,134 @@ namespace SlimeIgra
             Obidji("mapa_", new[] { new Vector3(3363.5f, 0f, 3092.2f), new Vector3(3363.5f, 0f, 3092.2f), new Vector3(3440f, 0f, 3010f), new Vector3(3363f, 0f, 3125f), new Vector3(2468f, 0f, 3252f), new Vector3(3060f, 0f, 4585f), new Vector3(3895f, 0f, 2640f), new Vector3(3000f, 0f, 2700f) });
         }
 
+        // Dok igra radi: vitez diže štit, vuk ga ujede, pa štit ide na leđa.
+        [MenuItem("Mapa/Alati/Slikaj štit")]
+        static void Stit()
+        {
+            var igra = Igra.I;
+            if (!Application.isPlaying || igra == null) { Debug.LogWarning("Prvo pokreni igru (Play)."); return; }
+            Directory.CreateDirectory(Folder);
+            Application.runInBackground = true;
+            var kam = new GameObject("KameraZaStit").AddComponent<Camera>();
+            kam.enabled = false;
+            kam.fieldOfView = 32f;
+            igra.sledeciStop = true;
+            foreach (var n in igra.neprijatelji) Object.Destroy(n.gameObject);
+            igra.neprijatelji.Clear();
+            igra.kamera.okret = 0f;
+            igra.igrac.Izleci(999f);
+            var t = igra.igrac.transform;
+            float pocetak = Time.time + 0.4f, zivot = 0f, posle = 0f;
+            int broj = 0, rang = 0;
+            EditorApplication.CallbackFunction korak = null;
+            korak = () =>
+            {
+                if (!Application.isPlaying) { Unos.ProbaStit = false; EditorApplication.update -= korak; return; }
+                float s = Time.time - pocetak;
+                if (s < 0f) return;
+                Unos.ProbaStit = s < 2.6f;
+                if (broj == 6 && igra.neprijatelji.Count == 0 && rang == 0)
+                {
+                    zivot = igra.igrac.Zivot;
+                    var p = t.position + t.forward * 7f;
+                    p.y = igra.Visina(p);
+                    igra.neprijatelji.Add(Object.Instantiate(igra.vrste[2], p, Quaternion.identity).GetComponent<Neprijatelj>());
+                }
+                float[] kad = { 0f, 0.05f, 0.1f, 0.16f, 0.3f, 0.5f, 1.5f, 1.9f, 2.2f, 2.65f, 2.75f, 3f };
+                if (broj < kad.Length)
+                {
+                    if (s < kad[broj]) return;
+                    bool iza = broj == 5 || broj == 11;
+                    Snimi(kam, t.position + t.forward * (iza ? -3.4f : 3.6f) + t.right * -2.2f + Vector3.up * 1.7f, t.position + Vector3.up * 0.95f, 480, 480, "stit_" + (rang * 12 + broj) + ".png");
+                    broj++;
+                    return;
+                }
+                if (rang == 0) posle = igra.igrac.Zivot;
+                foreach (var n in igra.neprijatelji) Object.Destroy(n.gameObject);
+                igra.neprijatelji.Clear();
+                rang++;
+                broj = 0;
+                pocetak = Time.time + 0.6f;
+                if (rang == 1) { igra.igrac.Evoluiraj(1); return; }
+                if (rang == 2) { igra.igrac.Evoluiraj(2); return; }
+                Unos.ProbaStit = false;
+                igra.igrac.Evoluiraj(0);
+                igra.sledeciStop = false;
+                EditorApplication.update -= korak;
+                Object.Destroy(kam.gameObject);
+                Debug.Log("Štit je slikan. Život pre ujeda " + zivot.ToString("0.0") + ", posle " + posle.ToString("0.0"));
+            };
+            EditorApplication.update += korak;
+        }
+
+        const string SamVuk = "SlikajVukaSam";
+
+        // Ako igra ne radi, alat je sam pokrene, slika vuka i ugasi je.
+        [InitializeOnLoadMethod]
+        static void CekajIgru()
+        {
+            EditorApplication.playModeStateChanged += s =>
+            {
+                if (s != PlayModeStateChange.EnteredPlayMode || !SessionState.GetBool(SamVuk, false)) return;
+                Application.runInBackground = true;
+                EditorApplication.CallbackFunction cekaj = null;
+                cekaj = () =>
+                {
+                    if (!Application.isPlaying) { EditorApplication.update -= cekaj; return; }
+                    if (Time.timeSinceLevelLoad < 3f || Igra.I == null) return;
+                    EditorApplication.update -= cekaj;
+                    Vuk();
+                };
+                EditorApplication.update += cekaj;
+            };
+        }
+
+        // Vuk trči ka igraču i ujeda, a alat ga prati.
+        [MenuItem("Mapa/Slikaj vuka")]
+        static void Vuk()
+        {
+            if (!Application.isPlaying) { SessionState.SetBool(SamVuk, true); EditorApplication.EnterPlaymode(); return; }
+            var igra = Igra.I;
+            if (igra == null) { Debug.LogWarning("Igra se još učitava."); return; }
+            Directory.CreateDirectory(Folder);
+            Application.runInBackground = true;
+            var kam = new GameObject("KameraZaVuka").AddComponent<Camera>();
+            kam.enabled = false;
+            kam.fieldOfView = 30f;
+            var ja = igra.igrac.transform;
+            var p = ja.position + ja.forward * 11f;
+            p.y = igra.Visina(p);
+            var vuk = Object.Instantiate(igra.vrste[2], p, Quaternion.identity).GetComponent<Neprijatelj>();
+            igra.neprijatelji.Add(vuk);
+            float pocetak = Time.time + 0.5f;
+            int broj = 0;
+            bool cekao = false;
+            EditorApplication.CallbackFunction korak = null;
+            korak = () =>
+            {
+                if (!Application.isPlaying || vuk == null) { EditorApplication.update -= korak; if (kam != null) Object.Destroy(kam.gameObject); Debug.Log("Vuk je slikan."); if (SessionState.GetBool(SamVuk, false)) { SessionState.SetBool(SamVuk, false); EditorApplication.ExitPlaymode(); } return; }
+                if (Time.time < pocetak + broj * 0.17f) return;
+                var t = vuk.transform;
+                // prvih 7 slika je trk, ostale čekaju da vuk stigne do igrača i ujede
+                if (broj == 7 && Vector3.Distance(t.position, ja.position) > 1.9f && Time.time < pocetak + 9f) { cekao = true; return; }
+                if (cekao) { cekao = false; pocetak = Time.time - broj * 0.17f; }
+                var ravno = Vector3.ProjectOnPlane(t.forward, Vector3.up).normalized;
+                var desno = Vector3.Cross(Vector3.up, ravno);
+                if (broj < 14) Snimi(kam, t.position + desno * 3.6f + ravno * 1.6f + Vector3.up * 1.5f, t.position + ravno * 0.25f + Vector3.up * 0.65f, 640, 520, "vuk_" + broj + ".png");
+                broj++;
+                if (broj == 15) vuk.Pogodjen(9999f, -ravno); // na kraju padne
+                if (broj == 19) Snimi(kam, t.position + desno * 3.6f + ravno * 1.6f + Vector3.up * 1.9f, t.position + Vector3.up * 0.3f, 640, 520, "vuk_14.png");
+            };
+            EditorApplication.update += korak;
+        }
+
+        // Dok igra radi: kuće izbliza.
+        [MenuItem("Mapa/Alati/Slikaj kuće")]
+        static void Kuce()
+        {
+            Obidji("kuca_", new[] { new Vector3(5405.9f, 0f, 2904.5f), new Vector3(5148.6f, 0f, 2926.4f), new Vector3(5176.7f, 0f, 2865.3f), new Vector3(1466.2f, 0f, 4351.7f), new Vector3(1543.3f, 0f, 4289.8f), new Vector3(5054.4f, 0f, 3017.5f) }, new[] { 2, 2, 2, 2, 2, 2 }, new[] { -51f, -88f, -29f, 63f, -154f, 123f });
+        }
+
         // Dok igra radi: po jedna slika iz svakog grada.
         [MenuItem("Mapa/Alati/Slikaj gradove")]
         static void Gradovi()
